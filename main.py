@@ -2,6 +2,8 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
+from typing import List
+from pydantic import BaseModel, Field
 from langchain.agents import create_agent
 from langchain.tools import tool
 from langchain_core.messages import HumanMessage
@@ -32,16 +34,26 @@ import httpx
 #     temperature=0.6
 # )
 
+class Source(BaseModel):
+    """Schema for a source used by the agent"""
+    url:str = Field(description="Source URL")
+
+class AgentResponse(BaseModel):
+    """Schema for agent response with answer and source"""
+    answer:str = Field(description="Answer to the query")
+    sources: List[Source] = Field(default_factory=list, description="List of sources used by the agent")
+
 llm = ChatGroq(
     model="llama-3.3-70b-versatile",
     temperature=0.6,
-    http_client=httpx.Client(verify=False)
+    http_client=httpx.Client(verify=False),
 )
 tools = [TavilySearch()]
 
 agent = create_agent(
     model=llm,
-    tools=tools
+    tools=tools,
+    response_format=AgentResponse
 )
 
 
